@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lernkarten</title>
+<style>
+:root {
+  --bg: #f3f5f4;
+  --panel: #ffffff;
+  --text: #26312b;
+  --muted: #66736b;
+  --line: #dfe6e2;
+  --good: #4c8d60;
+  --practice: #c4893e;
+  --shadow: 0 14px 38px rgba(38,49,43,.13);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(135deg,#eef2ef,#fafbf9);
+  color: var(--text);
+  min-height: 100vh;
+}
+.app {
+  width: min(1180px, 94%);
+  margin: 0 auto;
+  padding: 28px 0 50px;
+}
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:18px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+h1 { margin:0; font-size:clamp(1.8rem,3vw,2.6rem); }
+.subtitle { color:var(--muted); margin-top:5px; }
+button {
+  border:0;
+  border-radius:12px;
+  padding:11px 16px;
+  font-size:1rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:.16s ease;
+}
+button:hover { transform:translateY(-1px); }
+button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
+.secondary { background:#e5ece8; color:var(--text); }
+.primary { background:#617d6b; color:white; }
+
+.selection {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:22px;
+  box-shadow:var(--shadow);
+  margin-bottom:20px;
+}
+.selection h2 { margin:0 0 6px; }
+.categories {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin:18px 0;
+}
+.cat {
+  position:relative;
+  border:2px solid var(--cat);
+  border-radius:16px;
+  padding:15px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:72px;
+  background:white;
+  transition:.16s ease;
+}
+.cat:hover { transform:translateY(-1px); box-shadow:0 8px 18px rgba(0,0,0,.08); }
+.cat input {
+  width:20px;height:20px;accent-color:var(--cat);flex:0 0 auto;
+}
+.cat .dot {
+  width:13px;height:40px;border-radius:10px;background:var(--cat);flex:0 0 auto;
+}
+.cat strong { display:block; }
+.cat small { color:var(--muted); display:block; margin-top:3px; }
+.selection-actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:14px;
+}
+.stat {
+  background:rgba(255,255,255,.88);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px;
+  text-align:center;
+}
+.stat strong { display:block; font-size:1.55rem; }
+.stat span { color:var(--muted); font-size:.92rem; }
+.progress {
+  height:11px;background:#dfe7e2;border-radius:999px;overflow:hidden;margin-bottom:20px;
+}
+.progress > div { height:100%;width:0;background:#617d6b;transition:width .25s ease; }
+
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);
+  gap:20px;
+  align-items:start;
+}
+.panel {
+  background:rgba(255,255,255,.9);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:20px;
+  box-shadow:var(--shadow);
+}
+.meta {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  align-items:center;
+  margin-bottom:13px;
+}
+.subject-badge {
+  border-radius:999px;
+  padding:8px 13px;
+  font-weight:800;
+}
+.counter { color:var(--muted); font-weight:700; }
+
+.scene { perspective:1300px; width:100%; height:560px; }
+.card {
+  width:100%;height:100%;
+  position:relative;
+  transform-style:preserve-3d;
+  transition:transform .55s ease;
+  cursor:pointer;
+}
+.card.flipped { transform:rotateY(180deg); }
+.face {
+  position:absolute; inset:0;
+  backface-visibility:hidden;
+  border:2px solid var(--card-color,#617d6b);
+  border-radius:20px;
+  overflow:hidden;
+  background:white;
+  display:flex;
+  flex-direction:column;
+}
+.back { transform:rotateY(180deg); }
+.card-head {
+  background:var(--card-color,#617d6b);
+  color:var(--card-contrast,#fff);
+  min-height:66px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0 20px;
+  font-weight:800;
+  font-size:1.08rem;
+}
+.image-wrap {
+  flex:1;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:white;
+}
+.card-image {
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  display:block;
+}
+.hint {
+  text-align:center;
+  color:var(--muted);
+  font-size:.9rem;
+  padding:0 16px 14px;
+}
+.rating {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(190px,290px));
+  justify-content:center;
+  gap:14px;
+  margin-top:17px;
+}
+.rating button { min-height:56px; color:#fff; }
+.known { background:var(--good); }
+.practice-btn { background:var(--practice); }
+
+.side h2 { margin-top:0; }
+.focus-empty { color:var(--muted); line-height:1.5; }
+.focus-list { padding-left:20px; }
+.focus-list li { margin:0 0 10px; line-height:1.4; }
+.result {
+  background:#f0f5f1;
+  border-radius:14px;
+  padding:15px;
+  line-height:1.5;
+  margin-top:16px;
+}
+.side-actions { display:grid; gap:10px; margin-top:15px; }
+.focus-chip {
+  display:inline-block;
+  width:10px;height:10px;border-radius:50%;margin-right:7px;
+}
+.start-note {
+  font-size:.9rem;color:var(--muted);line-height:1.45;margin-top:10px;
+}
+
+@media (max-width:860px) {
+  .categories { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .layout { grid-template-columns:1fr; }
+  .scene { height:500px; }
+}
+@media (max-width:560px) {
+  .categories { grid-template-columns:1fr; }
+  .stats { grid-template-columns:1fr 1fr; }
+  .rating { grid-template-columns:1fr; }
+  .scene { height:460px; }
+}
+</style>
+
+<style>
+.card-text{
+  width:100%;
+  max-width:780px;
+  white-space:pre-wrap;
+  text-align:left;
+  font-size:clamp(1.35rem,2.6vw,2rem);
+  line-height:1.45;
+  font-weight:700;
+  color:#26312b;
+}
+.answer-content{
+  font-size:clamp(1.05rem,2vw,1.45rem);
+  font-weight:500;
+}
+</style>
+
+</head>
+<body>
+<main class="app">
+<header>
+  <div>
+    <h1>Lernkarten</h1>
+    <div class="subtitle">Lernbereiche auswählen, Karte drehen und Wissen einschätzen.</div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="secondary" id="shuffleBtn">Neu mischen</button>
+    <button class="secondary" id="resetBtn">Neu starten</button>
+  </div>
+</header>
+
+<section class="selection">
+  <h2>Lernbereiche auswählen</h2>
+  <div class="subtitle">Es werden nur Karten aus den ausgewählten Fächern abgefragt.</div>
+  <div class="categories" id="categories"></div>
+  <div class="selection-actions">
+    <button class="secondary" id="allBtn">Alle auswählen</button>
+    <button class="secondary" id="noneBtn">Auswahl aufheben</button>
+    <button class="primary" id="startBtn">Lernrunde starten</button>
+  </div>
+  <div class="start-note">Die Nummerierung entspricht den hochgeladenen Originalkarten. Aus den Vorlagen werden ausschließlich die Frage- und Antworttexte übernommen.</div>
+</section>
+
+<section class="stats">
+  <div class="stat"><strong id="current">0</strong><span>Aktuelle Karte</span></div>
+  <div class="stat"><strong id="known">0</strong><span>Habe ich gewusst</span></div>
+  <div class="stat"><strong id="practice">0</strong><span>Weiter üben</span></div>
+</section>
+
+<div class="progress"><div id="bar"></div></div>
+
+<section class="layout">
+  <div class="panel">
+    <div class="meta">
+      <span class="counter" id="counter">Noch keine Runde gestartet</span>
+      <span class="subject-badge" id="badge">Lernkarten</span>
+    </div>
+
+    <div class="scene">
+      <div class="card" id="card">
+        <div class="face front">
+          <div class="card-head">
+            <span id="frontSubject">Lernkarten</span>
+            <span id="frontNumber">Karte</span>
+          </div>
+          <div class="image-wrap"><div class="card-text" id="questionText"></div></div>
+          <div class="hint">Karte anklicken, um die Antwort zu sehen.</div>
+        </div>
+        <div class="face back">
+          <div class="card-head">
+            <span id="backSubject">Lernkarten</span>
+            <span id="backNumber">Antwort</span>
+          </div>
+          <div class="image-wrap"><div class="card-text answer-content" id="answerText"></div></div>
+          <div class="hint">Wie sicher hast du die Antwort gewusst?</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rating">
+      <button class="known" id="knownBtn" disabled>✓ Habe ich gewusst</button>
+      <button class="practice-btn" id="practiceBtn" disabled>↻ Weiter üben</button>
+    </div>
+  </div>
+
+  <aside class="panel side">
+    <h2>Lernschwerpunkte</h2>
+    <p class="focus-empty" id="focusEmpty">Noch keine Lernschwerpunkte. Karten mit „Weiter üben“ werden hier nach Fach zusammengefasst.</p>
+    <ul class="focus-list" id="focusList"></ul>
+    <div class="result" id="result">Wähle oben mindestens einen Lernbereich und starte die Lernrunde.</div>
+    <div class="side-actions">
+      <button class="primary" id="retryBtn" disabled>„Weiter üben“-Karten erneut abfragen</button>
+      <button class="secondary" id="repeatBtn" disabled>Ausgewählte Fächer erneut lernen</button>
+    </div>
+  </aside>
+</section>
+</main>
+
+<script>
+const SUBJECTS = [{"name": "Arbeitskunde", "folder": "Arbeitskunde", "count": 37, "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"name": "Lebenswelten", "folder": "Lebenswelten", "count": 8, "color": "#C62828", "contrast": "#FFFFFF"}, {"name": "Medizin", "folder": "Medizin", "count": 17, "color": "#F2C94C", "contrast": "#26312B"}, {"name": "Pädagogik", "folder": "Pädagogik", "count": 22, "color": "#4F955C", "contrast": "#FFFFFF"}, {"name": "Psychologie", "folder": "Psychologie", "count": 29, "color": "#8053A6", "contrast": "#FFFFFF"}, {"name": "Recht", "folder": "Recht", "count": 73, "color": "#E58A2E", "contrast": "#FFFFFF"}];
+const CARDS = [{"id": "Arbeitskunde-1", "number": 1, "category": "Arbeitskunde", "question": "Warum kann Arbeit für Menschen mit Behinderung eine große Bedeutung haben? Nennen Sie vier Gründe.", "answer": "• soziale Kontakte • Tagesstruktur • Identität / sozialer Stand • Sinnhaftigkeit • Teilhabe, z. B. gemeinsames Mittagessen", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-2", "number": 2, "category": "Arbeitskunde", "question": "Welche zwei Arten von Rahmenbedingungen gibt es?", "answer": "• notwendige Rahmenbedingungen • nützliche Rahmenbedingungen", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-3", "number": 3, "category": "Arbeitskunde", "question": "Was sind notwendige Rahmenbedingungen?", "answer": "• Rahmenbedingungen, die gegeben sein müssen, damit eine Person Anforderungen bewältigen kann.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-4", "number": 4, "category": "Arbeitskunde", "question": "Was sind nützliche Rahmenbedingungen?", "answer": "• Rahmenbedingungen, die eine Anforderungssituation erleichtern, aber nicht zwingend notwendig sind.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-5", "number": 5, "category": "Arbeitskunde", "question": "Was ist bei der Bewertung von Rahmenbedingungen wichtig?", "answer": "• Ob eine Rahmenbedingung notwendig oder nützlich ist, ist individuell verschieden.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-6", "number": 6, "category": "Arbeitskunde", "question": "Wie kann arbeitsbezogene Überforderung vermieden werden? Nennen Sie zwei Maßnahmen.", "answer": "• Arbeitsplatz anpassen • geeignete Tätigkeiten auswählen • Arbeitshilfen einsetzen • Teamarbeit mit Arbeitsteilung • ergonomisches Arbeiten fördern", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-7", "number": 7, "category": "Arbeitskunde", "question": "Mit welchem Modell können Fähigkeiten, Fertigkeiten und Förderbedarf dargestellt werden?", "answer": "• Mit dem Kreisbild der Arbeit.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-8", "number": 8, "category": "Arbeitskunde", "question": "Welche Bereiche umfasst das Kreisbild der Arbeit?", "answer": "• Grundarbeitsfähigkeiten • kognitiver Bereich • berufsspezifischer Bereich • körperlicher Bereich • emotionaler Bereich • sozialer Bereich", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-9", "number": 9, "category": "Arbeitskunde", "question": "Was gehört zu den Grundarbeitsfähigkeiten?", "answer": "Zum Beispiel: • regelmäßige Anwesenheit • Motivation • Eigeninitiative", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-10", "number": 10, "category": "Arbeitskunde", "question": "Was gehört zum kognitiven Bereich?", "answer": "Zum Beispiel: • Rechnen • Verstehen • Planen • Konzentration", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-11", "number": 11, "category": "Arbeitskunde", "question": "Was gehört zum körperlichen Bereich?", "answer": "Zum Beispiel: • körperliche Belastbarkeit • Beweglichkeit • gesundheitliche Voraussetzungen • Umgang mit körperlichen Einschränkungen", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-12", "number": 12, "category": "Arbeitskunde", "question": "Was gehört zum emotionalen Bereich?", "answer": "Zum Beispiel: • Motivation • Umgang mit Ängsten • Umgang mit Fehlern • Offenheit für Veränderungen", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-13", "number": 13, "category": "Arbeitskunde", "question": "Was gehört zum sozialen Bereich?", "answer": "Zum Beispiel: • Kontaktfähigkeit • Teamfähigkeit • Offenheit für andere • Abbau von Berührungsängsten", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-14", "number": 14, "category": "Arbeitskunde", "question": "Mit welchem Instrument kann individueller Förderbedarf erkannt werden?", "answer": "• Mit dem Anforderungs- und Fähigkeitsprofil.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-15", "number": 15, "category": "Arbeitskunde", "question": "Wie ist das Anforderungs- und Fähigkeitsprofil aufgebaut?", "answer": "• Die Anforderungen einer Tätigkeit werden den Fähigkeiten einer Person gegenübergestellt und mithilfe einer Skala bewertet.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-16", "number": 16, "category": "Arbeitskunde", "question": "Wozu dient das Anforderungs- und Fähigkeitsprofil?", "answer": "• Förderbedarf erkennen • Überforderung feststellen • Unterforderung feststellen • passende Unterstützung ableiten", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-17", "number": 17, "category": "Arbeitskunde", "question": "Warum sind manche Zielformulierungen nicht sinnvoll?", "answer": "• Weil Ziele beeinflussbar sein müssen, positiv formuliert werden sollen und auf die eigene Person bezogen sein müssen.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-18", "number": 18, "category": "Arbeitskunde", "question": "Wie sollen Ziele formuliert werden?", "answer": "• persönlich • positiv • beeinflussbar • möglichst so, als seien sie erreichbar bzw. erreicht", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-19", "number": 19, "category": "Arbeitskunde", "question": "Welche drei Ebenen von Zielen gibt es?", "answer": "• persönliches Ziel • Leitziel • Handlungsziel", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-20", "number": 20, "category": "Arbeitskunde", "question": "Warum werden große Ziele in kleinere Ziele unterteilt?", "answer": "• schnellere Erfolgserlebnisse • bessere Anpassung von Maßnahmen • Vermeidung von Über- und Unterforderung • höhere Motivation", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-21", "number": 21, "category": "Arbeitskunde", "question": "Was ist beim Herunterbrechen von Zielen wichtig?", "answer": "• Der rote Faden muss erhalten bleiben: Das übergeordnete Ziel darf nicht aus dem Blick geraten.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-22", "number": 22, "category": "Arbeitskunde", "question": "Welche Kriterien gelten für gute Handlungsziele?", "answer": "Die SMART-Kriterien: • spezifisch • messbar • attraktiv • realistisch • terminiert", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-23", "number": 23, "category": "Arbeitskunde", "question": "Warum sind SMART formulierte Handlungsziele wichtig?", "answer": "• mehr Transparenz • bessere Erfolgskontrolle • mehr Erfolgserlebnisse • stärkere Motivation • höhere Selbstwirksamkeit", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-24", "number": 24, "category": "Arbeitskunde", "question": "Welche zwei Arten von Zielen gibt es?", "answer": "• Erhaltungsziel • Veränderungsziel", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-25", "number": 25, "category": "Arbeitskunde", "question": "Was ist ein Erhaltungsziel?", "answer": "• Ein Erhaltungsziel soll eine bereits zufriedenstellende Situation sichern.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-26", "number": 26, "category": "Arbeitskunde", "question": "Was ist ein Veränderungsziel?", "answer": "• Ein Veränderungsziel soll eine Veränderung des aktuellen Zustands erreichen.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-27", "number": 27, "category": "Arbeitskunde", "question": "Warum sollte Förderzielplanung gemeinsam mit der betroffenen Person erfolgen?", "answer": "• wegen Personenzentrierung • persönliche Ziele können nur gemeinsam erarbeitet werden • mehr Klarheit und Transparenz • besserer Bezug zum eigenen Handeln", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-28", "number": 28, "category": "Arbeitskunde", "question": "Warum ist Förderzielplanung oft ein längerer Prozess?", "answer": "• Weil Beobachtung, Gespräche, Einschätzung, Zielvereinbarung, Maßnahmenplanung und Überprüfung Zeit brauchen.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-29", "number": 29, "category": "Arbeitskunde", "question": "Mit welchem Instrument werden Handlungsziele und Maßnahmen übersichtlich dargestellt?", "answer": "• Mit dem Aktionsplan.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-30", "number": 30, "category": "Arbeitskunde", "question": "Wie ist ein Aktionsplan aufgebaut?", "answer": "Er klärt: • Was soll geschehen? • Wodurch soll es erreicht werden? • Woran erkennt man den Erfolg? • Bis wann? • Wurde es erreicht?", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-31", "number": 31, "category": "Arbeitskunde", "question": "Worauf ist bei der Formulierung von Maßnahmen zu achten?", "answer": "• Maßnahmen müssen konkret, präzise, nachvollziehbar und auf das Handlungsziel bezogen sein.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-32", "number": 32, "category": "Arbeitskunde", "question": "Welche Fragen sollten Maßnahmen beantworten?", "answer": "• Wer macht was? • Wie wird es gemacht? • Bis wann?", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-33", "number": 33, "category": "Arbeitskunde", "question": "Welches Instrument eignet sich, um Selbstbild und Fremdbild zu vergleichen?", "answer": "• Die Selbst- und Fremdeinschätzung.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-34", "number": 34, "category": "Arbeitskunde", "question": "Warum ist die Selbst- und Fremdeinschätzung sinnvoll?", "answer": "• anschauliche Gegenüberstellung • Grundlage für Reflexion und Feedback • Förderung von Selbstwirksamkeit • positive Bestärkung", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-35", "number": 35, "category": "Arbeitskunde", "question": "Was kann bei Selbst- und Fremdeinschätzung zu Unstimmigkeiten führen?", "answer": "• subjektive Einschätzungen • Momentaufnahme • unterschiedliche Wahrnehmungen", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-36", "number": 36, "category": "Arbeitskunde", "question": "Mit welchem Instrument können frühere Arbeits- und Berufserfahrungen besprochen werden?", "answer": "• Mit der Arbeitsanamnese.", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Arbeitskunde-37", "number": 37, "category": "Arbeitskunde", "question": "Welche Vorteile hat eine Arbeitsanamnese?", "answer": "• Gesprächsgrundlage • besseres Verständnis für Schwierigkeiten und Erfolge • Erkennen von Ressourcen und Potenzialen • Ableitung von Anpassungsmöglichkeiten • Wertschätzung der Person als Expertin/Experte ihrer Erfahrungen", "color": "#2F6FB0", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-1", "number": 1, "category": "Lebenswelten", "question": "Was ist das Normalisierungsprinzip?", "answer": "Normalisierungsprinzip: Verbesserung der Lebensbedingungen von Menschen mit Behinderungen. Dazu gehören normaler Alltag, Lebensstandard, Entwicklungsphasen, Beziehungen und ökonomische Lebensmuster. Es geht nicht darum, Menschen ein \"Normalsein\" oder Leistungsnormen aufzuzwingen, sondern Abweichungen zu akzeptieren - im Sinne von Inklusion. Kurzdefinition: Menschen mit Behinderungen sollen ein Leben führen können, das so normal wie möglich ist.", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-2", "number": 2, "category": "Lebenswelten", "question": "Nennen Sie 3 der 8 Elemente/Auswirkungen des Normalisierungsprinzips.", "answer": "Mögliche Elemente sind: 1. normaler Tagesrhythmus 2. normaler Wochenrhythmus 3. normaler Jahresrhythmus 4. normale Erfahrungen im Lebenszyklus 5. Respekt vor dem Individuum und Selbstbestimmung 6. normale sexuelle Lebensmuster der Kultur 7. normale ökonomische Lebensmuster und Rechte 8. normale Umweltmuster und -standards innerhalb der Gemeinschaft", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-3", "number": 3, "category": "Lebenswelten", "question": "Welche Hilfeangebote für Menschen mit psychischen Erkrankungen gibt es?", "answer": "Beispiele: Tagesklinik, Psychotherapeuten, Betreutes Wohnen (BeWo), Tagesstätten, Arbeits- und Beschäftigungstherapie, Berufstrainingszentrum, SPZ Köln, Peer-Beratung, Ergotherapie. Bereiche: 1. stationär-klinisch 2. ambulant 3. komplementär 4. berufliche Rehabilitation", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-4", "number": 4, "category": "Lebenswelten", "question": "Erklären Sie die Begriffe Empowerment und Recovery.", "answer": "Empowerment: Selbstermächtigung und Selbstbefähigung. \"Ich kann etwas tun und bin nicht ohnmächtig.\" Dazu gehört Wissen über die eigene Krankheit, Genesung und Gesundung. Recovery: Weg zurück zur Gesundung. \"Nichts ist unmöglich. Ich kann mir selbst helfen.\" Es kann Rückschläge geben, aber die Entwicklung geht langsam wieder nach oben.", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-5", "number": 5, "category": "Lebenswelten", "question": "Was bedeutet Stigma?", "answer": "Stigma beschreibt negative Zuschreibungen und Vorurteile, zum Beispiel: \"Ich bin krank, also kann ich das nicht.\" Dazu gehören Selbststigma und die selbsterfüllende Prophezeiung. Auch gesellschaftliche Vorurteile - etwa \"Der ist behindert, also kann er das nicht\" - zählen dazu. Stigmatisierung ist ein Hindernis für Empowerment.", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-6", "number": 6, "category": "Lebenswelten", "question": "Was ist ein Trialog?", "answer": "Gabe Ein Trialog ist ein Erfahrungsaustausch zwischen Profis, Angehörigen und betroffenen Personen, um unterschiedliche Blickwinkel kennenzulernen und besser zu verstehen.", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-7", "number": 7, "category": "Lebenswelten", "question": "Was ist Selbsthilfe?", "answer": "Selbsthilfe bedeutet, auf sich selbst zu achten und Selbsthilfegruppen aufzusuchen. Sozialpsychiatrische Dienste und Dachverbände können dabei vermitteln.", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Lebenswelten-8", "number": 8, "category": "Lebenswelten", "question": "Was bedeutet Kommunikation - Verständigung mit Zeichen und Sprache?", "answer": "Kommunikation bedeutet die Verständigung zwischen Menschen mithilfe von Sprache, Zeichen und anderen Ausdrucksformen.", "color": "#C62828", "contrast": "#FFFFFF"}, {"id": "Medizin-1", "number": 1, "category": "Medizin", "question": "Wie wird das Diathese-Stress-Modell noch genannt?", "answer": "Es wird auch Vulnerabilitäts-Stress-Modell genannt.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-2", "number": 2, "category": "Medizin", "question": "Was ist das Diathese-Stress-Modell?", "answer": "Das Diathese-Stress-Modell erklärt, dass psychische Störungen durch das Zusammenwirken von individueller ‚Anfälligkeit (Diathese) und belastenden Lebensereignissen oder Stress entstehen können.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-3", "number": 3, "category": "Medizin", "question": "Wie entsteht eine Depression?", "answer": "Eine Depression kann durch das Zusammenspiel von drei Ursachenbereichen entstehen: + biologische Ursachen: z. B. Störung von Botenstoffen im Gehirn « psychische Ursachen: z. B. negative Denkmuster oder erlernte Hilflosigkeit * soziale Ursachen: z. B. Verlust, Konflikte oder anhaltender Stress", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-4", "number": 4, "category": "Medizin", "question": "Wie kann man das Diathese-Stress-Modell kurz zusammenfassen?", "answer": "Je größer die Anfälligkeit, desto weniger Stress reicht aus, um eine Erkrankung auszulösen. Je mehr Schutzfaktoren vorhanden sind, desto geringer ist das Risiko.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-5", "number": 5, "category": "Medizin", "question": "Warum ist das Diathese-Stress-Modell für die Praxis wichtig?", "answer": "Weil es hilft zu verstehen, dass psychische Erkrankungen nicht nur eine einzige Ursache haben, sondern durch mehrere Faktoren gemeinsam entstehen.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-6", "number": 6, "category": "Medizin", "question": "Welche Bedeutung haben Schutzfaktoren im Diathese-Stress-Modell?", "answer": "Schutzfaktoren können das Risiko senken. Dazu gehören zum Beispiel soziale Unterstützung, Stabilität, gute Bewältigungsstrategien und Selbstvertrauen.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-7", "number": 7, "category": "Medizin", "question": "Was sind mögliche Stressoren im Diathese-Stress-Modell?", "answer": "Zum Beispiel: + familiäre Konflikte « Trennung oder Verlust + Leistungsdruck + Arbeitslosigkeit + traumatische Erlebnisse", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-8", "number": 8, "category": "Medizin", "question": "Kann ein Mensch trotz Diathese psychisch gesund bleiben?", "answer": "Ja. Wenn die Belastungen gering sind oder Schutzfaktoren vorhanden sind, muss es nicht zu einer Erkrankung kommen.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-9", "number": 9, "category": "Medizin", "question": "Wodurch entsteht nach dem Diathese-Stress-Modell eine psychische Störung?", "answer": "Eine psychische Störung kann entstehen, wenn eine bestehende Anfälligkeit auf starke oder andauernde Belastungen trifft.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-10", "number": 10, "category": "Medizin", "question": "Was bedeutet der Begriff „Stress“ im Diathese-Stress-Modell?", "answer": "Stress meint belastende äußere oder innere Einflüsse, zum Beispiel Konflikte, Verluste, Überforderung oder traumatische Erlebnisse.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-11", "number": 11, "category": "Medizin", "question": "T————— Was bedeutet der Begriff „Diathese“?", "answer": "Diathese bedeutet Verletzlichkeit oder Anfälligkeit fur eine psychische Erkrankung. Diese kann genetisch, biologisch oder psychisch bedingt sein.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-12", "number": 12, "category": "Medizin", "question": "Was sind Entwicklungsfaktoren bei einer Depression?", "answer": "Entwicklungsfaktoren sind Einflüsse aus der Lebensgeschichte, die die Entstehung einer Depression begünstigen können.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-13", "number": 13, "category": "Medizin", "question": "Welche Entwicklungsfaktoren können eine Depression begünstigen?", "answer": "Zum Beispiel: « belastende Kindheitserfahrungen * unsichere Bindung + frühe Verlusterfahrungen * ungünstige Bewältigungsstrategien", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-14", "number": 14, "category": "Medizin", "question": "Was sind reaktive Faktoren bei einer Depression?", "answer": "Reaktive Faktoren sind aktuelle belastende Lebensereignisse, die eine Depression auslösen oder verstärken können.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-15", "number": 15, "category": "Medizin", "question": "T————— Welche reaktiven Faktoren können eine Depression begünstigen?", "answer": "Zum Beispiel: + Verlust einer Bezugsperson « Beziehungsprobleme « anhaltende Konflikte « starke Veränderungen der Lebenssituation", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-16", "number": 16, "category": "Medizin", "question": "Was sind Resilienzfaktoren?", "answer": "Resilienzfaktoren sind Schutzfaktoren, die Menschen helfen, Krisen, Stress und belastende Lebenssituationen besser zu bewältigen und psychisch stabil zu bleiben. Beispiele sind soziale Unterstützung, Optimismus, Selbstwirksamkeit und stabile Bezugspersonen.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Medizin-17", "number": 17, "category": "Medizin", "question": "Was sind Plus- und Minus-Symptome bei einer Psychose?", "answer": "Plus-Symptome (Positivsymptome): zusätzliche Symptome, z. B. Wahn, Halluzinationen, Denkstörungen, Unruhe. Minus-Symptome (Negativsymptome): Verlust normaler Fähigkeiten, z.B. Antriebsmangel, sozialer Rückzug, Affektverflachung, Interessenverlust.", "color": "#F2C94C", "contrast": "#26312B"}, {"id": "Pädagogik-1", "number": 1, "category": "Pädagogik", "question": "Was ist Beobachtung, Interpretation und Bewertung?", "answer": "Beobachtung: gezielte, aufmerksame Wahrnehmung von Verhalten, Handlungen und Situationen. Sie hilft, sich ein Bild von einer Person zu machen und passende Anleitungsmethoden zu wählen. Interpretation: Deutung einer Beobachtung. Man erklärt, was das Wahrgenommene bedeuten könnte. Bewertung: Beurteilung einer Person oder Situation. Dabei wird etwas als gut, schlecht, passend oder unpassend eingeordnet.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-2", "number": 2, "category": "Pädagogik", "question": "Was ist teilnehmende und nichtteilnehmende Beobachtung?", "answer": "Teilnehmende Beobachtung: Der Beobachter ist selbst in der Situation aktiv dabei. Vorteile: direkte Eindrücke, Verhalten besser verstehen. Nachteile: Verhalten kann beeinflusst werden, weniger objektiv. Nichtteilnehmende Beobachtung: Der Beobachter schaut nur zu und greift nicht ein. Vorteile: objektiver, genaue Protokollierung möglich. Nachteile: weniger Nähe zur Person, technischer Aufwand möglich.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-3", "number": 3, "category": "Pädagogik", "question": "Was ist die 4-Stufen-Methode?", "answer": "Eine Methode zum Erlernen praktischer Tätigkeiten. Schritte: Vorbereiten, Vormachen, Nachmachen, Üben/Kontrollieren. Sie ist eher angeleitet und passiv.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-4", "number": 4, "category": "Pädagogik", "question": "Was ist die Leittextmethode?", "answer": "Eine Methode des aktiven und selbstständigen Lernens. Der Teilnehmer arbeitet mit Anleitung selbst an einer Aufgabe. Schritte: Informieren, Planen, Entscheiden, Durchführen, Kontrollieren, Auswerten.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-5", "number": 5, "category": "Pädagogik", "question": "Was ist Lernen am Modell?", "answer": "Lernen durch Beobachten und Nachahmen einer vertrauten oder bewunderten Person. Das Modell macht etwas vor, der Lernende macht es nach. Das ist eine Form des sozialen Lernens.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-6", "number": 6, "category": "Pädagogik", "question": "Was ist der Unterschied zwischen 4-Stufen-Methode, Leittextmethode und Lernen am Modell?", "answer": "Die 4-Stufen-Methode ist stark angeleitet. Die Leittextmethode fördert selbstständiges Arbeiten. Lernen am Modell erfolgt durch Beobachten und Nachahmen einer Person.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-7", "number": 7, "category": "Pädagogik", "question": "Was bedeutet Selbstwirksamkeit?", "answer": "Selbstwirksamkeit bedeutet, dass eine Person daran glaubt, eine Aufgabe selbst erfolgreich bewältigen zu können. Sie stärkt Selbstvertrauen und selbstständiges Handeln.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-8", "number": 8, "category": "Pädagogik", "question": "Welche Kompetenzen fördert die Leittextmethode?", "answer": "Zum Beispiel: Fachkompetenz, Methodenkompetenz, Sozialkompetenz, Individualkompetenz.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-9", "number": 9, "category": "Pädagogik", "question": "Nenne drei Beurteilungsfehler!", "answer": "Zum Beispiel: Halo-Effekt, Milde-Effekt, Strenge-Effekt. Weitere sind: selbsterfüllende Prophezeiung und Projektion.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-10", "number": 10, "category": "Pädagogik", "question": "Welche zwei Beurteilungskompetenzen gibt es?", "answer": "Persönliche Kompetenz und systemische Kompetenz.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-11", "number": 11, "category": "Pädagogik", "question": "Was ist Feedback und was ist Kritik?", "answer": "Feedback ist eine Rückmeldung zu Verhalten oder Wirkung, um Selbstwahrnehmung und Entwicklung zu fördern. Kritik ist die beanstandende Rückmeldung zu einem Fehlverhalten oder Regelverstoß.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-12", "number": 12, "category": "Pädagogik", "question": "Welche Voraussetzungen müssen für Kritik gegeben sein?", "answer": "Es muss eine Regel geben - z.B. Arbeitsbeginn ist um 8 Uhr. Die Regel muss verletzt worden sein — die Person kommt zu spät. Der Regelverstoß muss klar erkennbar sein - z. B. durch Stempeluhr oder Dokumentation.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-13", "number": 13, "category": "Pädagogik", "question": "Wie verlaufen die Konfliktstufen nach Glasl?", "answer": "Ebene 1 (Win-Win): Verhärtung, Debatte, Taten statt Worte. Ebene 2 (Win-Lose): Image/Sorge um Ansehen, Gesichtsverlust, Drohstrategien. Ebene 3 (Lose-Lose): Begrenzte Vernichtung, Zersplitterung, gemeinsam in den Abgrund.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-14", "number": 14, "category": "Pädagogik", "question": "Beispiel für einen Konflikt nach Glasl", "answer": "Zuerst gibt es kleine Spannungen (Verhärtung), dann Streitgespräche (Debatte), später wird nicht mehr geredet (Taten statt Worte). Danach wird die Kollegin schlechtgemacht (Image), persönlich verletzt (Gesichtsverlust) und bedroht (Drohstrategien). Am Ende wollen beide nur noch dem anderen schaden (begrenzte Vernichtung) — auch wenn beide dabei verlieren.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-15", "number": 15, "category": "Pädagogik", "question": "Was ist die themenzentrierte Interaktion (TZI)?", "answer": "Die TZI hilft, Person, Gruppe, Thema und Umfeld in ein Gleichgewicht zu bringen. Sie unterstützt dabei, Konflikte zu vermeiden und gute Zusammenarbeit zu fördern. 4 Faktoren: Ich, Wir, Es, Globe.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-16", "number": 16, "category": "Pädagogik", "question": "Welche 4 Faktoren hat die TZI? Nenne Beispiele.", "answer": "Ich: Gefühle, Bedürfnisse. Wir: Gruppendynamik, gemeinsame Regeln. Es: Aufgabe, gemeinsames Ziel. Globe: Raum, Rahmenbedingungen.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-17", "number": 17, "category": "Pädagogik", "question": "Was ist eine kongruente und inkongruente Nachricht?", "answer": "Kongruent: Sprache, Mimik und Verhalten passen zusammen. Inkongruent: Sprache, Mimik und Verhalten passen nicht zusammen.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-18", "number": 18, "category": "Pädagogik", "question": "Welche Wirkung kann eine inkongruente Nachricht haben?", "answer": "Sie kann Unsicherheit und Verwirrung auslösen. Man weiß dann nicht, worauf man reagieren soll: auf Worte oder auf Körpersprache.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-19", "number": 19, "category": "Pädagogik", "question": "Was bedeutet Dilemma?", "answer": "Ein Dilemma ist eine Zwickmühle. Man ist unsicher, wie man richtig reagieren soll.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-20", "number": 20, "category": "Pädagogik", "question": "Wie sollte ein Konfliktgespräch geführt werden?", "answer": "Ein Konfliktgespräch sollte ruhig, wertschätzend und klar geführt werden. Wichtig sind aktives Zuhören, Ich-Botschaften und eine kongruente Kommunikation.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-21", "number": 21, "category": "Pädagogik", "question": "Welche Technik hilft im Konfliktgespräch?", "answer": "Aktives Zuhören: zuhören, nachfragen, zusammenfassen. Dabei keine Vorwürfe oder Gegenargumente, sondern Ich-Botschaften verwenden.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Pädagogik-22", "number": 22, "category": "Pädagogik", "question": "Welche Voraussetzungen braucht man für einen BIAP?", "answer": "Grundarbeitsfähigkeiten, Interesse, Kooperation und ein verantwortlicher Umgang mit der Gesundheitsvorsorge.", "color": "#4F955C", "contrast": "#FFFFFF"}, {"id": "Psychologie-1", "number": 1, "category": "Psychologie", "question": "Welche Perspektiven der modernen Psychologie werden unterschieden?", "answer": "Tiefenpsychologie, Behaviorismus, Kognitivismus, Humanistische Psychologie und Psychobiologie.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-2", "number": 2, "category": "Psychologie", "question": "Was betont die Tiefenpsychologie?", "answer": "Sie betont unbewusste Prozesse, Triebe sowie das Zusammenspiel von Es, Ich und Über-Ich. Zentrale Person: Sigmund Freud.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-3", "number": 3, "category": "Psychologie", "question": "Was ist die Grundidee des Behaviorismus?", "answer": "‚Antwort Verhalten wird als Reaktion auf Reize verstanden und vor allem über beobachtbares Verhalten erklärt.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-4", "number": 4, "category": "Psychologie", "question": "Was ist die Grundidee des Kognitivismus?", "answer": "Verhalten ist nicht nur Reaktion, sondern wird aktiv durch innere Denk- und Verarbeitungsprozesse gesteuert.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-5", "number": 5, "category": "Psychologie", "question": "Was betont die Humanistische Psychologie?", "answer": "Sie stellt Selbstwahrnehmung, persönliche Entwicklung und den Menschen als mehr als nur Triebe in den Mittelpunkt.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-6", "number": 6, "category": "Psychologie", "question": "Was untersucht die Psychobiologie?", "answer": "Sie erklart Verhalten durch biologische Grundlagen des Menschen, zum Beispiel Gehirn, Nervensystem und körperliche Prozesse.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-7", "number": 7, "category": "Psychologie", "question": "Worin unterscheidet sich ein*e Psycholog*in von einem*einer Psychotherapeut*in?", "answer": "Psycholog*innen haben ein Psychologiestudium, führen aber nicht automatisch Psychotherapie durch. Psychotherapeut*innen haben zusätzlich eine therapeutische Ausbildung und behandeln psychische Erkrankungen.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-8", "number": 8, "category": "Psychologie", "question": "Worin unterscheidet sich ein*e Psychotherapeut*in von einem*einer Psychiater*in?", "answer": "Psychotherapeut*innen behandeln psychische Erkrankungen mit Therapie, dürfen aber keine Medikamente verschreiben. Psychiater*innen sind Arzt*innen, behandeln psychische Erkrankungen und dürfen Medikamente verordnen.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-9", "number": 9, "category": "Psychologie", "question": "An wen wendet man sich für Medikamente bei psychischen Erkrankungen?", "answer": "An eine*n Psychiater*in, weil diese Profession Medikamente verschreiben darf.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-10", "number": 10, "category": "Psychologie", "question": "An wen wendet man sich, um belastende Erlebnisse therapeutisch aufzuarbeiten?", "answer": "An eine*n Psychotherapeut*in, weil diese Profession psychische Erkrankungen und belastende Erfahrungen therapeutisch behandelt.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-11", "number": 11, "category": "Psychologie", "question": "Was ist das Bindungsverhaltenssystem?", "answer": "‚Antwort Es soll vor Gefahren schützen und Nähe zur Bindungsperson herstellen, zum Beispiel durch Weinen oder Rufen.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-12", "number": 12, "category": "Psychologie", "question": "Was ist das Explorationsverha Itenssystem?", "answer": "Es ist die Grundlage für Lernen und die aktive Auseinandersetzung mit der Umwelt.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-13", "number": 13, "category": "Psychologie", "question": "Wie hängen Bindungsverhalten und Explorationsverhalten zusammen?", "answer": "Explorationsverhalten baut auf sicherer Bindung auf. Die Bindungsperson dient als sichere Basis für Erkundung.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-14", "number": 14, "category": "Psychologie", "question": "Welche vier Bindungstypen gibt es?", "answer": "Unsicher-vermeidend (Typ A), sicher (Typ B), unsicher-ambivalent (Typ C) und desorganisiert (Typ D).", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-15", "number": 15, "category": "Psychologie", "question": "Wie verhält sich ein sicher gebundenes Kind im Fremde-Situation-Test?", "answer": "Es nutzt die Bindungsperson als sichere Basis, erkundet den Raum, zeigt bei Trennung Kummer und sucht bei Wiederkehr aktiv Nähe und Trost.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-16", "number": 16, "category": "Psychologie", "question": "Welche Vorerfahrungen sprechen für eine sichere Bindung?", "answer": "Die Bindungsperson reagiert feinfühlig, ist emotional verfügbar und verlässlich, spendet Trost und vermittelt Schutz und Sicherheit.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-17", "number": 17, "category": "Psychologie", "question": "Was bedeutet positiver Verstärker?", "answer": "Etwas Angenehmes kommt hinzu, damit ein Verhalten haufiger gezeigt wird, zum Beispiel Lob.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-18", "number": 18, "category": "Psychologie", "question": "Was bedeutet negative Verstärkung?", "answer": "Etwas Unangenehmes wird weggenommen, damit ein Verhalten haufiger gezeigt wird, zum Beispiel der Wegfall einer unangenehmen Aufgabe.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-19", "number": 19, "category": "Psychologie", "question": "Was bedeutet positive Bestrafung?", "answer": "‚Antwort Etwas Unangenehmes kommt hinzu, damit ein Verhalten seltener gezeigt wird, zum Beispiel Schimpfen.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-20", "number": 20, "category": "Psychologie", "question": "Was bedeutet negative Bestrafung?", "answer": "Etwas Angenehmes wird entzogen, damit ein Verhalten seltener gezeigt wird, zum Beispiel Fernseh- oder Rauchverbot.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-21", "number": 21, "category": "Psychologie", "question": "Wofür steht SMART bei der Zielformulierung?", "answer": "Spezifisch, Messbar, Attraktiv, Realistisch und Terminiert.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-22", "number": 22, "category": "Psychologie", "question": "Was ist Flow?", "answer": "Ein Zustand, in dem eine Aufgabe weder über- noch unterfordert und als stimmig oder sogar freudvoll erlebt wird.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-23", "number": 23, "category": "Psychologie", "question": "Welche fünf Phasen der Teamentwicklung nach Bruce Tuckman gibt es?", "answer": "‚Antwort Forming, Storming, Norming, Performing und Adjourning.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-24", "number": 24, "category": "Psychologie", "question": "Was kennzeichnet die Forming-Phase?", "answer": "Die Gruppe lernt sich kennen. Orientierung, Sicherheit und klare Struktur sind besonders wichtig.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-25", "number": 25, "category": "Psychologie", "question": "Was kennzeichnet die Storming-Phase?", "answer": "Es treten Konflikte, unterschiedliche Meinungen und erste Macht- oder Rollenfragen auf.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-26", "number": 26, "category": "Psychologie", "question": "Was kennzeichnet die Norming-Phase?", "answer": "Die Gruppe entwickelt gemeinsame Regeln und Ziele und starkt das Gemeinschaftsgefühl.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-27", "number": 27, "category": "Psychologie", "question": "Was kennzeichnet die Performing-Phase?", "answer": "‚Antwort Die Gruppe arbeitet leistungsfähig zusammen. Unterstützung steht im Vordergrund, bei Bedarf auch Kontrolle.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-28", "number": 28, "category": "Psychologie", "question": "Was kennzeichnet die Adjourning-Phase?", "answer": "Die Gruppe löst sich auf. Abschluss, Rückblick und Feedback sind zentrale Aufgaben.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Psychologie-29", "number": 29, "category": "Psychologie", "question": "Wie kann Selbstfürsorge im Arbeitsalltag gestärkt werden?", "answer": "Zum Beispiel durch regelmaBige Pausen, klare Grenzen und gesunde Routinen wie Trinken, Bewegung und bewusste Erholung.", "color": "#8053A6", "contrast": "#FFFFFF"}, {"id": "Recht-1", "number": 1, "category": "Recht", "question": "Wem stehen Werkstätten für behinderte Menschen offen?", "answer": "Menschen mit Behinderungen, die wegen Art oder Schwere der Behinderung nicht, noch nicht oder noch nicht wieder auf dem allgemeinen Arbeitsmarkt tätig sein können.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-2", "number": 2, "category": "Recht", "question": "Was ist das definierte Ziel von Werkstätten?", "answer": "Teilhabe am Arbeitsleben zu ermöglichen, die Leistungs- oder Erwerbsfähigkeit zu entwickeln, zu verbessern oder wiederherzustellen und die Persönlichkeit weiterzuentwickeln.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-3", "number": 3, "category": "Recht", "question": "Sind Werkstätten Erwerbsbetriebe?", "answer": "Nein. Sie sind in erster Linie Einrichtungen zur Teilhabe am Arbeitsleben / beruflichen Rehabilitation, auch wenn sie wirtschaftlich arbeiten.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-4", "number": 4, "category": "Recht", "question": "Was steht bei einer WfbM im Vordergrund?", "answer": "Nicht Produktion und Umsatz, sondern berufliche Bildung, Förderung, Rehabilitation und Persönlichkeitsentwicklung.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-5", "number": 5, "category": "Recht", "question": "Was ist die vorrangige Aufgabe einer WfbM?", "answer": "Menschen mit Behinderungen eine angemessene berufliche Bildung und Beschäftigung zu bieten und den Übergang auf den allgemeinen Arbeitsmarkt zu fördern.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-6", "number": 6, "category": "Recht", "question": "Welche Voraussetzungen gibt es, um in eine WfbM zu kommen?", "answer": "Anspruch besteht, wenn jemand wegen seiner Behinderung nicht auf dem allgemeinen Arbeitsmarkt tätig sein kann und spätestens nach der beruflichen Bildung ein Mindestmaß wirtschaftlich verwertbarer Arbeitsleistung erbringen kann.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-7", "number": 7, "category": "Recht", "question": "Beschreiben Sie den Weg in die Werkstatt.", "answer": "In der Regel: Antrag beim zuständigen Reha-Träger > Prüfung der Zuständigkeit/Bedarfe > Eingangsverfahren > Berufsbildungsbereich (BBB) — bei Vorliegen der Voraussetzungen Arbeitsbereich.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-8", "number": 8, "category": "Recht", "question": "Was ist eine Teilhabeplankonferenz und wer kann diese einberufen?", "answer": "Eine Teilhabeplankonferenz ist ein gemeinsames Abstimmungsgesprach im Teilhabeplanverfahren. Einberufen wird sie mit Zustimmung der leistungsberechtigten Person durch den für das Teilhabeplanverfahren verantwortlichen Rehabilitationstrager.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-9", "number": 9, "category": "Recht", "question": "In welchen Fällen wird sie einberufen?", "answer": "Wenn Leistungen mehrerer Reha-Träger abgestimmt werden müssen oder eine gemeinsame, trägerübergreifende Bedarfsermittlung/Koordination sinnvoll ist.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-10", "number": 10, "category": "Recht", "question": "Wer kann an einer solchen Konferenz teilnehmen?", "answer": "Die leistungsberechtigte Person, beteiligte Reha-Träger und - je nach Bedarf - Bevollmächtigte, Betreuer, Vertrauenspersonen, Sachverständige oder weitere Beteiligte.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-11", "number": 11, "category": "Recht", "question": "Welchen Zweck hat eine Teilhabeplankonferenz?", "answer": "Sie dient dazu, den individuellen Reha-Bedarf abgestimmt festzustellen, Leistungen zu koordinieren und widersprüchliche Entscheidungen zu vermeiden.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-12", "number": 12, "category": "Recht", "question": "Wie lange dauert das Eingangsverfahren?", "answer": "In der Regel 3 Monate.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-13", "number": 13, "category": "Recht", "question": "Wozu dient das Eingangsverfahren?", "answer": "Zur Feststellung, ob die WfbM die geeignete Einrichtung ist und welche Bereiche/Leistungen für die Person in Betracht kommen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-14", "number": 14, "category": "Recht", "question": "Wie lange dauert der BBB?", "answer": "In der Regel 24 Monate.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-15", "number": 15, "category": "Recht", "question": "Kann der BBB verkürzt werden?", "answer": "Ja. Eine Verkürzung ist möglich, z. B. durch Anrechnung von Zeiten der Unterstützten Beschäftigung; auch sonst, wenn das Bildungsziel früher erreicht ist.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-16", "number": 16, "category": "Recht", "question": "Wer sind die Kostenträger im BBB?", "answer": "Vor allem die Bundesagentur für Arbeit; je nach Einzelfall auch andere Reha- Träger, z. B. Rentenversicherung oder Unfallversicherung.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-17", "number": 17, "category": "Recht", "question": "Welche Handlungsempfehlung gibt es für den BBB?", "answer": "Das maßgebliche Fachpapier ist das „Fachkonzept für Eingangsverfahren und Berufsbildungsbereich (§ 57 SGB IX)” der Bundesagentur fiir Arbeit.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-18", "number": 18, "category": "Recht", "question": "Wozu dient dieses Konzept?", "answer": "Es legt Standards für Inhalte, Ablauf, Qualität, Personal, Dokumentation und Übergangsmanagement im EV/BBB fest.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-19", "number": 19, "category": "Recht", "question": "Wozu dient der BBB?", "answer": "Der BBB dient der beruflichen Qualifizierung und soll die Person so fördern, dass ihre Leistungs- oder Erwerbsfähigkeit möglichst entwickelt oder verbessert wird.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-20", "number": 20, "category": "Recht", "question": "Wie ist der Stellenschlüssel eines Bildungsbegleiters im BBB?", "answer": "Im BBB soll das Verhältnis 1:6 betragen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-21", "number": 21, "category": "Recht", "question": "Wie ist der Stellenschlüssel eines Bildungsbegleiters im Arbeitsbereich?", "answer": "Im Arbeitsbereich soll das Verhältnis 1:12 betragen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-22", "number": 22, "category": "Recht", "question": "Beschreiben Sie den Werkstattlohn und die Höhe der Bestandteile.", "answer": "Der Werkstattlohn besteht aus Grundbetrag + Steigerungsbetrag; hinzu kommt das Arbeitsförderungsgeld (AFöG). Der Grundbetrag liegt mindestens bei 133 € monatlich, das AFöG bei 52 € monatlich. Der Steigerungsbetrag ist variabel und richtet sich nach Leistung und Arbeitsergebnis der Werkstatt.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-23", "number": 23, "category": "Recht", "question": "In welche Sozialversicherungen zahlen Werkstattbeschäftigte / die Werkstatt ein?", "answer": "In der Regel in Krankenversicherung, Pflegeversicherung, Rentenversicherung und gesetzliche Unfallversicherung.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-24", "number": 24, "category": "Recht", "question": "In welche Sozialversicherung wird nicht eingezahlt und warum?", "answer": "Nicht in die Arbeitslosenversicherung, weil Werkstattbeschäftigte im Arbeitsbereich in einem arbeitnehmerähnlichen, nicht in einem normalen Arbeitnehmerverhältnis stehen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-25", "number": 25, "category": "Recht", "question": "Wann sind Berichte im BBB fällig und welche?", "answer": "Im BA-Fachkonzept sind vorgesehen: II Bericht zum Ende des EV: spätestens 2 Wochen vor Ende des EV M Bericht zum Ende des 1. BBB-Jahres: spätestens 4 Wochen vor Ende Mi Bericht zum Ende des 2. BBB-Jahres: spätestens 3 Monate vor Ende", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-26", "number": 26, "category": "Recht", "question": "Was sind die Bedingungen, um in einer Werkstatt aufgenommen zu werden?", "answer": "Die Person muss zum anspruchsberechtigten Personenkreis gehören und spätestens nach dem BBB ein Mindestmaß wirtschaftlich verwertbarer Arbeitsleistung erreichen können.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-27", "number": 27, "category": "Recht", "question": "Was ist ein Ausschlusskriterium?", "answer": "Wenn auch nach der beruflichen Bildung kein Mindestmaß wirtschaftlich verwertbarer Arbeitsleistung möglich ist, liegt kein Anspruch auf Aufnahme in den Arbeitsbereich der WfbM vor.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-28", "number": 28, "category": "Recht", "question": "Was entsteht durch den Schluss eines Werkstattvertrags / wie ist der Rechtsstatus?", "answer": "Es entsteht ein arbeitnehmerähnliches Rechtsverhältnis zwischen Werkstatt und Beschäftigtem.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-29", "number": 29, "category": "Recht", "question": "Wie setzt sich der Lohn in der Werkstatt zusammen?", "answer": "Aus Grundbetrag, Steigerungsbetrag und zusätzlich Arbeitsförderungsgeld; außerdem gibt es indirekt einen rentenrechtlichen Ausgleich durch erhöhte Beitragsbemessung in der Rentenversicherung.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-30", "number": 30, "category": "Recht", "question": "Wie hoch sind die einzelnen Bestandteile?", "answer": "Grundbetrag: mindestens 133 € monatlich. Steigerungsbetrag: variabel. AFöG: 52 € monatlich.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-31", "number": 31, "category": "Recht", "question": "Von wem werden die Bestandteile des Werkstattlohns getragen?", "answer": "Grundbetrag und Steigerungsbetrag aus dem Arbeitsergebnis der Werkstatt; das AFöG vom zuständigen Reha-Träger.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-32", "number": 32, "category": "Recht", "question": "Wer erhält Grundsicherung?", "answer": "Volljährige, die dauerhaft voll erwerbsgemindert und bedürftig sind; dazu können auch Personen im EV/BBB oder in der WfbM gehören.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-33", "number": 33, "category": "Recht", "question": "Wozu darf das Werkstattergebnis verwendet werden?", "answer": "Mindestens 70 % des Arbeitsergebnisses sind als Entgelt an die Beschäftigten auszuschütten; bis zu 30 % dürfen z. B. für Rücklagen sowie Ersatz- und Modernisierungsinvestitionen verwendet werden.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-34", "number": 34, "category": "Recht", "question": "Was ist die Ausgleichsabgabe?", "answer": "Eine Abgabe, die Arbeitgeber zahlen müssen, wenn sie ihre Pflichtquote für schwerbehinderte Menschen nicht erfüllen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-35", "number": 35, "category": "Recht", "question": "Was wird durch die Ausgleichsabgabe finanziert?", "answer": "Vor allem Leistungen der begleitenden Hilfe im Arbeitsleben und Maßnahmen zur Arbeitsförderung schwerbehinderter Menschen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-36", "number": 36, "category": "Recht", "question": "Wie kann ein Betrieb die Zahlung der Ausgleichsabgabe verhindern?", "answer": "Indem er die gesetzliche Beschäftigungspflicht erfüllt, also ausreichend schwerbehinderte Menschen beschäftigt.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-37", "number": 37, "category": "Recht", "question": "Durch wen wird der GdB festgestellt?", "answer": "Durch das Versorgungsamt bzw. die nach Landesrecht zuständige Behörde für soziale Angelegenheiten.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-38", "number": 38, "category": "Recht", "question": "An wen wird die Ausgleichsabgabe abgeführt?", "answer": "An das zuständige Integrationsamt / Inklusionsamt.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-39", "number": 39, "category": "Recht", "question": "Wo wird der Gleichstellungsantrag gestellt?", "answer": "Bei der zuständigen Agentur für Arbeit.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-40", "number": 40, "category": "Recht", "question": "Wie viele schwerbehinderte Menschen muss ein Betrieb einstellen?", "answer": "Bei mindestens 20 Arbeitsplätzen grundsätzlich 5 %; bei 20 bis unter 40 Arbeitsplätzen 1 Person, bei 40 bis unter 60 2 Personen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-41", "number": 41, "category": "Recht", "question": "Welche 2 Organe der Mitbestimmung haben Werkstattbeschäftigte?", "answer": "Den Werkstattrat und die Frauenbeauftragte.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-42", "number": 42, "category": "Recht", "question": "Wo sind die Rechte dieser Organe festgelegt?", "answer": "Vor allem in der Werkstätten-Mitwirkungsverordnung (WMVO).", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-43", "number": 43, "category": "Recht", "question": "Für welche Zeit wird der Werkstattrat gewählt?", "answer": "Für 4 Jahre.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-44", "number": 44, "category": "Recht", "question": "Wie groß muss der Werkstattrat sein?", "answer": "Je nach Zahl der Wahlberechtigten: 3, 5, 7,9, 11 oder 13 Mitglieder.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-45", "number": 45, "category": "Recht", "question": "Was ist das Mitwirkungsrecht, was das Mitbestimmungsrecht?", "answer": "Mitwirkung: Werkstatt muss informieren, anhören und eine Einigung versuchen; am Ende entscheidet grundsätzlich die Werkstatt. Mitbestimmung: Bei Nichteinigung kann die Vermittlungsstelle in bestimmten Fällen verbindlich entscheiden.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-46", "number": 46, "category": "Recht", "question": "Wo hat der Werkstattrat Mitwirkungs- und wo Mitbestimmungsrecht?", "answer": "Mitwirkung u. a. bei Arbeitsergebnis, Arbeitsschutz, Persönlichkeitsentwicklung, Übergang auf den allgemeinen Arbeitsmarkt, Arbeitsplatzgestaltung, dauerhafter Umsetzung, Bau- und Organisationsfragen. Mitbestimmung u. a. bei Ordnung/Verhalten, Arbeitszeit, Entgeltgrundsätzen, Urlaub, Verpflegung, Überwachungseinrichtungen, Fortbildung, Sanitär- und Aufenthaltsräumen, sozialen Aktivitäten.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-47", "number": 47, "category": "Recht", "question": "Wo hat der Werkstattrat ein Unterrichtungsrecht?", "answer": "Bei Beendigung des arbeitnehmerähnlichen Rechtsverhältnisses, Versetzungen/Umsetzungen, Verlauf/Ergebnis der Eltern- und Betreuerversammlung sowie bei Einstellung/Versetzung/Umsetzung von Fach- und sonstigem Personal.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-48", "number": 48, "category": "Recht", "question": "Wer ist für den Werkstattrat wahlberechtigt?", "answer": "Alle Werkstattbeschäftigten, soweit sie keine Arbeitnehmer sind.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-49", "number": 49, "category": "Recht", "question": "Wer darf sich für den Werkstattrat aufstellen lassen?", "answer": "Alle Wahlberechtigten, die am Wahltag seit mindestens 6 Monaten in der Werkstatt beschäftigt sind; Zeiten im EV und BBB werden angerechnet.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-50", "number": 50, "category": "Recht", "question": "Wen vertritt der Werkstattrat?", "answer": "Die Werkstattbeschäftigten.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-51", "number": 51, "category": "Recht", "question": "Wen vertritt die Frauen-/Gleichst ellungsbeauftragte?", "answer": "Die in der Werkstatt beschäftigten behinderten Frauen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-52", "number": 52, "category": "Recht", "question": "Welche Rechte hat sie?", "answer": "Sie vertritt deren Interessen gegenüber der Werkstattleitung, ist bei einschlägigen Maßnahmen rechtzeitig zu unterrichten, kann eine Vermittlungsstelle anrufen und an Werkstattratssitzungen und Werkstattversammlungen teilnehmen und dort sprechen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-53", "number": 53, "category": "Recht", "question": "Welche Möglichkeiten, aus der Werkstatt hinauszukommen, kennen Sie?", "answer": "Übergang auf den allgemeinen Arbeitsmarkt, ausgelagerte Arbeitsplätze/Außenarbeitsplätze, Unterstützte Beschäftigung, Budget für Arbeit, Budget für Ausbildung, Beschäftigung in Inklusionsbetrieben, Unterstützung durch den IFD.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-54", "number": 54, "category": "Recht", "question": "An wen richtet sich das Angebot der Unterstützten Beschäftigung?", "answer": "An Menschen mit Behinderungen mit besonderem Unterstützungsbedarf, für die eine betriebliche Qualifizierung mit individueller Unterstützung geeignet ist.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-55", "number": 55, "category": "Recht", "question": "Beschreiben Sie das Angebot der Unterstützten Beschäftigung.", "answer": "Sie umfasst in der Regel individuelle betriebliche Qualifizierung und bei Bedarf Berufsbegleitung, mit dem Ziel einer Beschäftigung auf dem allgemeinen Arbeitsmarkt.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-56", "number": 56, "category": "Recht", "question": "Was ist der IFD?", "answer": "Der Integrationsfachdienst ist ein spezialisierter Fachdienst, der an Maßnahmen zur Teilhabe schwerbehinderter Menschen am Arbeitsleben mitwirkt.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-57", "number": 57, "category": "Recht", "question": "Welche Aufgaben hat der IFD im Bezug auf Menschen mit Behinderung?", "answer": "Beratung, Unterstützung, Vermittlung, Sicherung von Arbeitsverhältnissen, Begleitung am Arbeitsplatz, Klärung von Unterstützungsbedarfen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-58", "number": 58, "category": "Recht", "question": "Welche Aufgaben hat der IFD im Bezug auf Arbeitgeber?", "answer": "Beratung zu Einstellung, Beschäftigung, behinderungsgerechter Arbeitsplatzgestaltung, Fördermöglichkeiten und Konfliktlösung im Betrieb.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-59", "number": 59, "category": "Recht", "question": "Beschreiben Sie das Budget für Arbeit.", "answer": "Leistung für Menschen mit WfbM-Arbeitsbereichsanspruch, wenn ein privater oder öffentlicher Arbeitgeber ein sozialversicherungspflichtiges Arbeitsverhältnis mit tariflicher oder ortsüblicher Bezahlung anbietet. Es umfasst einen Lohnkostenzuschuss und die behinderungsbedingt nötige Anleitung/Begleitung.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-60", "number": 60, "category": "Recht", "question": "Beschreiben Sie das Budget für Ausbildung.", "answer": "Leistung für Menschen mit Anspruch nach § 57 oder § 58 SGB IX, wenn ein privater oder öffentlicher Arbeitgeber ein sozialversicherungspflichtiges Ausbildungsverhältnis anbietet. Es umfasst u. a. Erstattung der Ausbildungsvergütung, Arbeitgeberanteile zur Sozialversicherung, Anleitung/Begleitung und Fahrkosten.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-61", "number": 61, "category": "Recht", "question": "Wer ist anspruchsberechtigt beim Budget für Arbeit?", "answer": "Menschen mit Behinderungen, die Anspruch auf Leistungen im Arbeitsbereich (§ 58 SGB IX) haben.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-62", "number": 62, "category": "Recht", "question": "Wie hoch ist die Förderung im Budget für Arbeit?", "answer": "Der Lohnkostenzuschuss beträgt bis zu 75 % des regelmäßig gezahlten Arbeitsentgelts.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-63", "number": 63, "category": "Recht", "question": "Was sind die Voraussetzungen für das Budget für Arbeit?", "answer": "Anspruch auf Leistungen nach § 58 SGB IX, ein Angebot eines privaten/öffentlichen Arbeitgebers, sozialversicherungspflichtiges Arbeitsverhältnis und tarifliche oder ortsübliche Entlohnung.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-64", "number": 64, "category": "Recht", "question": "Was sind die Voraussetzungen für das Budget für Ausbildung?", "answer": "Anspruch auf Leistungen nach § 57 oder § 58 SGB IX und ein Angebot für ein sozialversicherungspflichtiges Ausbildungsverhältnis in einem anerkannten Ausbildungsberuf oder nach 8 66 BBiG / § 42r HwO.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-65", "number": 65, "category": "Recht", "question": "Was ist das Ziel vom Budget für Ausbildung / Arbeit?", "answer": "Eine Alternative zur Werkstatt zu schallen und den Übergang in den allgemeinen Arbeitsmarkt zu ermöglichen bzw. zu erleichtern.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-66", "number": 66, "category": "Recht", "question": "Haben Bezieher des Budgets für Arbeit ein Rückkehrrecht in die WfbM?", "answer": "Ja, das Budget für Arbeit ist als Alternative zur Werkstatt ausgestaltet; in der Praxis besteht ein Rückkehrrecht in die WfbM, wenn die Voraussetzungen weiter vorliegen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-67", "number": 67, "category": "Recht", "question": "Welche Sozialversicherung ist vom Budget für Arbeit ausgenommen?", "answer": "Keine. Beim Budget für Arbeit besteht ein normales sozialversicherungspflichtiges Arbeitsverhältnis; anders als in der WfbM wird also auch Arbeitslosenversicherung gezahlt.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-68", "number": 68, "category": "Recht", "question": "Was ist ein Inklusionsbetrieb?", "answer": "Ein Unternehmen des allgemeinen Arbeitsmarkts mit besonderem sozialen Auftrag, das schwerbehinderte Menschen beschäftigt, deren Teilhabe auf dem allgemeinen Arbeitsmarkt sonst besonders schwierig ist.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-69", "number": 69, "category": "Recht", "question": "Aus welcher Abgabe erhalten Inklusionsbetriebe Förderung und von wem?", "answer": "Aus Mitteln der Ausgleichsabgabe, in der Regel über das Integrationsamt / Inklusionsamt.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-70", "number": 70, "category": "Recht", "question": "Was ist das Ziel von Inklusionsbetrieben?", "answer": "Die Beschäftigung auf dem allgemeinen Arbeitsmarkt für besonders betroffene schwerbehinderte Menschen zu schaffen, zu sichern und zu fördern.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-71", "number": 71, "category": "Recht", "question": "Wie hoch ist der Anteil von schwerbehinderten Menschen in einem Inklusionsbetrieb?", "answer": "Mindestens 30 %; in der Regel soll der Anteil 50 % nicht übersteigen.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-72", "number": 72, "category": "Recht", "question": "Wie hoch ist der Lohn in einem Inklusionsbetrieb?", "answer": "Es gilt üblicher Arbeitslohn wie auf dem allgemeinen Arbeitsmarkt, also in der Regel tariflich oder ortsüblich, nicht Werkstattlohn.", "color": "#E58A2E", "contrast": "#FFFFFF"}, {"id": "Recht-73", "number": 73, "category": "Recht", "question": "Wer ist die Zielgruppe des IFD?", "answer": "Vor allem schwerbehinderte und ihnen gleichgestellte Menschen, die Unterstützung bei Aufnahme, Ausübung oder Sicherung einer Beschäftigung brauchen, sowie ihre Arbeitgeber.", "color": "#E58A2E", "contrast": "#FFFFFF"}];
+
+let queue = [];
+let position = 0;
+let ratings = {};
+let flipped = false;
+let activeCategories = [];
+
+const $ = id => document.getElementById(id);
+
+function subjectInfo(name) {
+  return SUBJECTS.find(s => s.name === name);
+}
+
+function renderCategories() {
+  const host = $("categories");
+  host.innerHTML = "";
+  SUBJECTS.forEach(s => {
+    const label = document.createElement("label");
+    label.className = "cat";
+    label.style.setProperty("--cat", s.color);
+    label.innerHTML = `
+      <input type="checkbox" value="${s.name}" checked>
+      <span class="dot"></span>
+      <span><strong>${s.name}</strong><small>${s.count} Karten</small></span>
+    `;
+    host.appendChild(label);
+  });
+}
+
+function selectedCategories() {
+  return [...document.querySelectorAll("#categories input:checked")].map(x => x.value);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function startRound(indices, clear=true) {
+  queue = [...indices];
+  position = 0;
+  if(clear) ratings = {};
+  $("repeatBtn").disabled = queue.length===0;
+  renderCard();
+  updateDashboard();
+}
+
+function startSelected(shuffleCards=true) {
+  activeCategories = selectedCategories();
+  if(!activeCategories.length) {
+    alert("Bitte wähle mindestens einen Lernbereich aus.");
+    return;
+  }
+  let indices = CARDS.map((c,i)=>({c,i}))
+    .filter(x => activeCategories.includes(x.c.category))
+    .map(x => x.i);
+  if(shuffleCards) indices = shuffle(indices);
+  startRound(indices,true);
+}
+
+function setCardColors(card) {
+  const color = card?.color || "#617d6b";
+  const contrast = card?.contrast || "#fff";
+  $("card").style.setProperty("--card-color", color);
+  $("card").style.setProperty("--card-contrast", contrast);
+  $("badge").style.background = color;
+  $("badge").style.color = contrast;
+}
+
+function renderCard() {
+  flipped=false;
+  $("card").classList.remove("flipped");
+  $("knownBtn").disabled=true;
+  $("practiceBtn").disabled=true;
+
+  if(!queue.length || position>=queue.length) {
+    finishRound();
+    return;
+  }
+
+  const c = CARDS[queue[position]];
+  setCardColors(c);
+  $("badge").textContent = c.category;
+  $("frontSubject").textContent = c.category;
+  $("backSubject").textContent = c.category;
+  $("frontNumber").textContent = `Karte ${c.number}`;
+  $("backNumber").textContent = `Karte ${c.number} · Antwort`;
+  $("questionText").textContent = c.question;
+  $("answerText").textContent = c.answer;
+  $("counter").textContent = `Karte ${position+1} von ${queue.length}`;
+  $("current").textContent = position+1;
+  $("bar").style.width = `${(position/queue.length)*100}%`;
+  $("result").innerHTML = `<b>Aktuelle Runde:</b><br>${position} von ${queue.length} Karten bewertet.`;
+}
+
+function flip() {
+  if(!queue.length || position>=queue.length) return;
+  flipped=!flipped;
+  $("card").classList.toggle("flipped",flipped);
+  $("knownBtn").disabled=!flipped;
+  $("practiceBtn").disabled=!flipped;
+}
+
+function rate(value) {
+  if(!flipped) return;
+  const idx=queue[position];
+  ratings[idx]=value;
+  position++;
+  renderCard();
+  updateDashboard();
+}
+
+function updateDashboard() {
+  const vals=Object.values(ratings);
+  $("known").textContent=vals.filter(v=>v==="known").length;
+  $("practice").textContent=vals.filter(v=>v==="practice").length;
+
+  const focus={};
+  Object.entries(ratings).forEach(([idx,val])=>{
+    if(val==="practice") {
+      const cat=CARDS[Number(idx)].category;
+      focus[cat]=(focus[cat]||0)+1;
+    }
+  });
+
+  const entries=Object.entries(focus).sort((a,b)=>b[1]-a[1]);
+  $("focusList").innerHTML="";
+  $("focusEmpty").hidden=entries.length>0;
+  entries.forEach(([cat,count])=>{
+    const info=subjectInfo(cat);
+    const li=document.createElement("li");
+    li.innerHTML=`<span class="focus-chip" style="background:${info.color}"></span><b>${cat}</b>: ${count} Karte${count===1?"":"n"} weiter üben`;
+    $("focusList").appendChild(li);
+  });
+
+  $("retryBtn").disabled=!Object.values(ratings).includes("practice");
+}
+
+function finishRound() {
+  $("bar").style.width="100%";
+  $("knownBtn").disabled=true;
+  $("practiceBtn").disabled=true;
+  $("counter").textContent="Runde abgeschlossen";
+  $("current").textContent=queue.length;
+
+  const vals=Object.values(ratings);
+  const known=vals.filter(v=>v==="known").length;
+  const practice=vals.filter(v=>v==="practice").length;
+  const total=vals.length;
+  const pct=total ? Math.round(known/total*100) : 0;
+
+  if(total) {
+    $("result").innerHTML=`<b>Runde beendet.</b><br>${known} von ${total} Karten gewusst (${pct} %).<br>${practice} Karte${practice===1?"":"n"} zum Weiterüben markiert.`;
+  }
+}
+
+$("card").addEventListener("click",flip);
+$("knownBtn").addEventListener("click",()=>rate("known"));
+$("practiceBtn").addEventListener("click",()=>rate("practice"));
+
+$("allBtn").addEventListener("click",()=>document.querySelectorAll("#categories input").forEach(x=>x.checked=true));
+$("noneBtn").addEventListener("click",()=>document.querySelectorAll("#categories input").forEach(x=>x.checked=false));
+$("startBtn").addEventListener("click",()=>startSelected(true));
+
+$("retryBtn").addEventListener("click",()=>{
+  const retry=Object.entries(ratings).filter(([_,v])=>v==="practice").map(([i])=>Number(i));
+  retry.forEach(i=>delete ratings[i]);
+  startRound(shuffle(retry),false);
+});
+
+$("repeatBtn").addEventListener("click",()=>{
+  if(!activeCategories.length) activeCategories=selectedCategories();
+  let indices=CARDS.map((c,i)=>({c,i}))
+    .filter(x=>activeCategories.includes(x.c.category))
+    .map(x=>x.i);
+  startRound(shuffle(indices),true);
+});
+
+$("shuffleBtn").addEventListener("click",()=>{
+  if(activeCategories.length) {
+    let indices=CARDS.map((c,i)=>({c,i}))
+      .filter(x=>activeCategories.includes(x.c.category))
+      .map(x=>x.i);
+    startRound(shuffle(indices),true);
+  } else {
+    startSelected(true);
+  }
+});
+
+$("resetBtn").addEventListener("click",()=>{
+  ratings={};
+  queue=[];
+  position=0;
+  activeCategories=[];
+  $("known").textContent="0";
+  $("practice").textContent="0";
+  $("current").textContent="0";
+  $("bar").style.width="0%";
+  $("counter").textContent="Noch keine Runde gestartet";
+  $("badge").textContent="Lernkarten";
+  $("badge").style.background="#e5ece8";
+  $("badge").style.color="#26312b";
+  $("focusList").innerHTML="";
+  $("focusEmpty").hidden=false;
+  $("retryBtn").disabled=true;
+  $("repeatBtn").disabled=true;
+  $("result").textContent="Wähle oben mindestens einen Lernbereich und starte die Lernrunde.";
+});
+
+renderCategories();
+</script>
+</body>
+</html>
